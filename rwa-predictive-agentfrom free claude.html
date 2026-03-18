@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RWA Predictive Analysis AI Agent</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 1.1em;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .card h2 {
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sector-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .sector-btn {
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1em;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .sector-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .sector-btn.active {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-color: #fff;
+        }
+
+        .sector-icon {
+            font-size: 24px;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .metric-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .metric-label {
+            font-size: 0.85em;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 5px;
+        }
+
+        .metric-value {
+            font-size: 1.8em;
+            font-weight: bold;
+        }
+
+        .metric-change {
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        .positive { color: #4ade80; }
+        .negative { color: #f87171; }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 20px;
+        }
+
+        .predictions-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .prediction-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border-left: 4px solid;
+        }
+
+        .prediction-item.high { border-color: #4ade80; }
+        .prediction-item.medium { border-color: #fbbf24; }
+        .prediction-item.low { border-color: #f87171; }
+
+        .prediction-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .prediction-title {
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        .confidence-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: bold;
+        }
+
+        .confidence-high { background: #4ade80; color: #000; }
+        .confidence-medium { background: #fbbf24; color: #000; }
+        .confidence-low { background: #f87171; color: #fff; }
+
+        .prediction-details {
+            font-size: 0.95em;
+            color: rgba(255, 255, 255, 0.8);
+            line-height: 1.5;
+        }
+
+        .ai-analysis {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .ai-analysis h3 {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .analysis-point {
+            margin-bottom: 12px;
+            padding-left: 20px;
+            position: relative;
+        }
+
+        .analysis-point:before {
+            content: "→";
+            position: absolute;
+            left: 0;
+            color: #f093fb;
+            font-weight: bold;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .timeframe-selector {
+            display: flex;
+            gap: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 5px;
+            border-radius: 10px;
+        }
+
+        .timeframe-btn {
+            padding: 8px 16px;
+            background: transparent;
+            border: none;
+            color: white;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.3s;
+        }
+
+        .timeframe-btn.active {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-size: 1.2em;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 15px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .risk-meter {
+            margin: 20px 0;
+        }
+
+        .risk-bar {
+            height: 30px;
+            background: linear-gradient(to right, #4ade80, #fbbf24, #f87171);
+            border-radius: 15px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .risk-indicator {
+            position: absolute;
+            top: -5px;
+            width: 4px;
+            height: 40px;
+            background: white;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+            transition: left 0.5s;
+        }
+
+        .risk-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+            font-size: 0.9em;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        .fraction-result-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .fraction-label {
+            font-size: 0.9em;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 5px;
+        }
+
+        .fraction-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: white;
+        }
+
+        .scorecard-summary {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.2), rgba(118, 75, 162, 0.2));
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            border: 2px solid;
+            text-align: center;
+        }
+
+        .scorecard-summary.excellent { border-color: #4ade80; }
+        .scorecard-summary.good { border-color: #22d3ee; }
+        .scorecard-summary.fair { border-color: #fbbf24; }
+        .scorecard-summary.poor { border-color: #f87171; }
+
+        .score-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+            font-size: 2.5em;
+            font-weight: bold;
+            border: 6px solid;
+        }
+
+        .score-circle.excellent { 
+            background: linear-gradient(135deg, #4ade80, #22c55e);
+            border-color: #86efac;
+        }
+        .score-circle.good { 
+            background: linear-gradient(135deg, #22d3ee, #06b6d4);
+            border-color: #67e8f9;
+        }
+        .score-circle.fair { 
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            border-color: #fcd34d;
+        }
+        .score-circle.poor { 
+            background: linear-gradient(135deg, #f87171, #ef4444);
+            border-color: #fca5a5;
+        }
+
+        .criteria-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border-left: 4px solid;
+        }
+
+        .criteria-item.pass { border-color: #4ade80; }
+        .criteria-item.partial { border-color: #fbbf24; }
+        .criteria-item.fail { border-color: #f87171; }
+
+        .criteria-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .criteria-title {
+            font-weight: bold;
+            font-size: 1.1em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .criteria-score {
+            font-size: 1.3em;
+            font-weight: bold;
+        }
+
+        .criteria-description {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.95em;
+            line-height: 1.5;
+            margin-bottom: 10px;
+        }
+
+        .criteria-factors {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .factor-tag {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .factor-tag.positive { background: rgba(74, 222, 128, 0.2); color: #4ade80; }
+        .factor-tag.negative { background: rgba(248, 113, 113, 0.2); color: #f87171; }
+        .factor-tag.neutral { background: rgba(251, 191, 36, 0.2); color: #fbbf24; }
+
+        .recommendation-box {
+            background: rgba(102, 126, 234, 0.2);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border: 1px solid rgba(102, 126, 234, 0.4);
+        }
+
+        .recommendation-box h4 {
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>
+                <div class="header-icon">🔮</div>
+                RWA Tokenization Predictive Analysis
+            </h1>
+            <div class="subtitle">AI-Powered Forecasting & Market Intelligence Across Key Sectors</div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-primary" onclick="generatePredictions()">
+                <span>⚡</span> Generate New Predictions
+            </button>
+            <div class="timeframe-selector">
+                <button class="timeframe-btn active" data-timeframe="6m" onclick="setTimeframe('6m')">6 Months</button>
+                <button class="timeframe-btn" data-timeframe="1y" onclick="setTimeframe('1y')">1 Year</button>
+                <button class="timeframe-btn" data-timeframe="3y" onclick="setTimeframe('3y')">3 Years</button>
+                <button class="timeframe-btn" data-timeframe="5y" onclick="setTimeframe('5y')">5 Years</button>
+            </div>
+        </div>
+
+        <div class="sector-selector" id="sectorSelector"></div>
+
+        <div class="main-grid">
+            <div class="card">
+                <h2>📊 Market Predictions</h2>
+                <div class="metrics-grid" id="metricsGrid"></div>
+                <div class="chart-container">
+                    <canvas id="forecastChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>🎯 Key Predictions</h2>
+                <div class="predictions-list" id="predictionsList"></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>🤖 AI Analysis & Insights</h2>
+            <div class="risk-meter">
+                <div class="risk-bar">
+                    <div class="risk-indicator" id="riskIndicator"></div>
+                </div>
+                <div class="risk-labels">
+                    <span>Low Risk</span>
+                    <span>Medium Risk</span>
+                    <span>High Risk</span>
+                </div>
+            </div>
+            <div class="ai-analysis" id="aiAnalysis"></div>
+        </div>
+
+        <div class="main-grid">
+            <div class="card">
+                <h2>🔢 Fractionalization Calculator</h2>
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 8px; color: rgba(255,255,255,0.8);">Asset Value ($)</label>
+                    <input type="number" id="assetValue" value="1000000" 
+                           style="width: 100%; padding: 12px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: white; font-size: 1.1em;"
+                           oninput="calculateFractionalization()">
+                </div>
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 8px; color: rgba(255,255,255,0.8);">Minimum Investment ($)</label>
+                    <input type="number" id="minInvestment" value="1000" 
+                           style="width: 100%; padding: 12px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: white; font-size: 1.1em;"
+                           oninput="calculateFractionalization()">
+                </div>
+                <div id="fractionResults"></div>
+            </div>
+
+            <div class="card">
+                <h2>📋 Tokenization Viability Scorecard</h2>
+                <div style="margin-bottom: 15px;">
+                    <button class="btn btn-primary" onclick="analyzeAsset()" style="width: 100%;">
+                        <span>🔍</span> Analyze Asset for Tokenization
+                    </button>
+                </div>
+                <div id="scorecardResults"></div>
+            </div>
+        </div>
+
+        <div class="card" id="detailedScorecard" style="display: none;">
+            <h2>📊 Detailed Viability Analysis</h2>
+            <div id="criteriaBreakdown"></div>
+        </div>
+    </div>
+
+    <script>
+        const SECTORS = {
+            privateCredit: {
+                name: 'Private Credit',
+                icon: '💰',
+                current: 9.88,
+                marketShare: 65,
+                avgYield: 9.42,
+                growth2024: 120
+            },
+            treasuries: {
+                name: 'Tokenized Treasuries',
+                icon: '🏦',
+                current: 1.3,
+                marketShare: 15,
+                avgYield: 5.2,
+                growth2024: 1200
+            },
+            realEstate: {
+                name: 'Real Estate',
+                icon: '🏢',
+                current: 2.1,
+                marketShare: 14,
+                avgYield: 7.5,
+                growth2024: 65
+            },
+            commodities: {
+                name: 'Commodities',
+                icon: '⚡',
+                current: 0.9,
+                marketShare: 6,
+                avgYield: 6.8,
+                growth2024: 45
+            },
+            carbonCredits: {
+                name: 'Carbon Credits',
+                icon: '🌱',
+                current: 0.5,
+                marketShare: 3,
+                avgYield: 12.5,
+                growth2024: 280
+            },
+            esgAssets: {
+                name: 'ESG Assets',
+                icon: '♻️',
+                current: 0.7,
+                marketShare: 4,
+                avgYield: 8.8,
+                growth2024: 195
+            }
+        };
+
+        let currentSector = 'privateCredit';
+        let currentTimeframe = '6m';
+        let forecastChart = null;
+
+        function initializeSectors() {
+            const selector = document.getElementById('sectorSelector');
+            selector.innerHTML = '';
+            
+            Object.keys(SECTORS).forEach(key => {
+                const sector = SECTORS[key];
+                const btn = document.createElement('button');
+                btn.className = `sector-btn ${key === currentSector ? 'active' : ''}`;
+                btn.onclick = () => selectSector(key);
+                btn.innerHTML = `
+                    <div class="sector-icon">${sector.icon}</div>
+                    <div>${sector.name}</div>
+                `;
+                selector.appendChild(btn);
+            });
+        }
+
+        function selectSector(sector) {
+            currentSector = sector;
+            document.querySelectorAll('.sector-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.closest('.sector-btn').classList.add('active');
+            generatePredictions();
+        }
+
+        function setTimeframe(timeframe) {
+            currentTimeframe = timeframe;
+            document.querySelectorAll('.timeframe-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            generatePredictions();
+        }
+
+        function generatePredictions() {
+            showLoading();
+            setTimeout(() => {
+                updateMetrics();
+                updatePredictions();
+                updateChart();
+                updateAIAnalysis();
+            }, 1500);
+        }
+
+        function showLoading() {
+            const lists = document.getElementById('predictionsList');
+            lists.innerHTML = '<div class="loading"><div class="spinner"></div><div>Analyzing market data and generating predictions...</div></div>';
+        }
+
+        function updateMetrics() {
+            const sector = SECTORS[currentSector];
+            const multiplier = getTimeframeMultiplier();
+            
+            const metrics = [
+                {
+                    label: 'Current Size',
+                    value: `$${sector.current}B`,
+                    change: `+${sector.growth2024}% YoY`,
+                    positive: true
+                },
+                {
+                    label: 'Predicted Size',
+                    value: `$${(sector.current * multiplier).toFixed(1)}B`,
+                    change: `+${((multiplier - 1) * 100).toFixed(0)}%`,
+                    positive: true
+                },
+                {
+                    label: 'Market Share',
+                    value: `${sector.marketShare}%`,
+                    change: `${sector.marketShare > 50 ? '🔥 Leading' : '📈 Growing'}`,
+                    positive: true
+                },
+                {
+                    label: 'Avg Yield',
+                    value: `${sector.avgYield}%`,
+                    change: 'Annual',
+                    positive: true
+                }
+            ];
+
+            const grid = document.getElementById('metricsGrid');
+            grid.innerHTML = metrics.map(m => `
+                <div class="metric-card">
+                    <div class="metric-label">${m.label}</div>
+                    <div class="metric-value">${m.value}</div>
+                    <div class="metric-change ${m.positive ? 'positive' : 'negative'}">${m.change}</div>
+                </div>
+            `).join('');
+        }
+
+        function getTimeframeMultiplier() {
+            const multipliers = {
+                '6m': 1.3,
+                '1y': 1.8,
+                '3y': 4.5,
+                '5y': 8.2
+            };
+            return multipliers[currentTimeframe] || 1.8;
+        }
+
+        function updatePredictions() {
+            const sector = SECTORS[currentSector];
+            const predictions = generateSectorPredictions(currentSector, currentTimeframe);
+            
+            const list = document.getElementById('predictionsList');
+            list.innerHTML = predictions.map(p => `
+                <div class="prediction-item ${p.confidence}">
+                    <div class="prediction-header">
+                        <div class="prediction-title">${p.title}</div>
+                        <div class="confidence-badge confidence-${p.confidence}">${p.confidenceText}</div>
+                    </div>
+                    <div class="prediction-details">${p.details}</div>
+                </div>
+            `).join('');
+        }
+
+        function generateSectorPredictions(sector, timeframe) {
+            const predictions = {
+                privateCredit: [
+                    {
+                        title: 'Market Size Expansion',
+                        confidence: 'high',
+                        confidenceText: '92% Confidence',
+                        details: `Private credit tokenization projected to reach ${(9.88 * getTimeframeMultiplier()).toFixed(1)}B by ${getTimeframeLabel()}. Institutional demand driving growth through platforms like Centrifuge and Maple Finance.`
+                    },
+                    {
+                        title: 'Yield Optimization',
+                        confidence: 'high',
+                        confidenceText: '88% Confidence',
+                        details: `Average yields expected to stabilize at 8.5-10.5% as market matures. Risk-adjusted returns remain attractive vs traditional fixed income.`
+                    },
+                    {
+                        title: 'Regulatory Framework Maturation',
+                        confidence: 'medium',
+                        confidenceText: '75% Confidence',
+                        details: `Increased regulatory clarity in EU and Singapore expected to unlock $2-3B in institutional capital. Compliance frameworks becoming standardized.`
+                    },
+                    {
+                        title: 'Cross-Border Lending Growth',
+                        confidence: 'high',
+                        confidenceText: '85% Confidence',
+                        details: `Blockchain-enabled cross-border lending to grow 200%+ as platforms expand to emerging markets. Latin America and Southeast Asia key growth regions.`
+                    },
+                    {
+                        title: 'DeFi Integration Acceleration',
+                        confidence: 'medium',
+                        confidenceText: '70% Confidence',
+                        details: `Private credit tokens increasingly used as collateral in DeFi protocols, creating new liquidity loops and yield opportunities.`
+                    }
+                ],
+                treasuries: [
+                    {
+                        title: 'Institutional Adoption Surge',
+                        confidence: 'high',
+                        confidenceText: '95% Confidence',
+                        details: `BlackRock BUIDL and similar products to drive treasury tokenization to ${(1.3 * getTimeframeMultiplier()).toFixed(1)}B. Traditional finance embracing on-chain treasuries for settlement efficiency.`
+                    },
+                    {
+                        title: 'Settlement Time Revolution',
+                        confidence: 'high',
+                        confidenceText: '90% Confidence',
+                        details: `T+0 settlement becoming standard for tokenized treasuries, eliminating counterparty risk and improving capital efficiency by 30-40%.`
+                    },
+                    {
+                        title: 'Central Bank Integration',
+                        confidence: 'medium',
+                        confidenceText: '68% Confidence',
+                        details: `Multiple central banks piloting tokenized government bonds. Expect 3-5 sovereign digital bond programs by ${getTimeframeLabel()}.`
+                    },
+                    {
+                        title: 'Yield-Bearing Stablecoin Growth',
+                        confidence: 'high',
+                        confidenceText: '87% Confidence',
+                        details: `Treasury-backed stablecoins gaining market share. Predicted to capture 15-20% of stablecoin market as users seek yield-generating alternatives.`
+                    },
+                    {
+                        title: 'Institutional Money Market Integration',
+                        confidence: 'medium',
+                        confidenceText: '72% Confidence',
+                        details: `Tokenized treasuries becoming primary collateral in institutional money markets, bridging traditional and DeFi finance.`
+                    }
+                ],
+                realEstate: [
+                    {
+                        title: 'Fractional Ownership Mainstream',
+                        confidence: 'high',
+                        confidenceText: '83% Confidence',
+                        details: `Real estate tokenization reaching ${(2.1 * getTimeframeMultiplier()).toFixed(1)}B as fractional ownership becomes accessible to retail investors. Average investment minimums dropping to $500-1000.`
+                    },
+                    {
+                        title: 'Global Property Access',
+                        confidence: 'high',
+                        confidenceText: '88% Confidence',
+                        details: `Cross-border property investment via tokens to grow 300%+. Investors gaining access to premium markets globally without physical presence.`
+                    },
+                    {
+                        title: 'Commercial Real Estate Tokenization',
+                        confidence: 'medium',
+                        confidenceText: '76% Confidence',
+                        details: `Office and retail property tokenization accelerating post-pandemic. $500M-1B in commercial properties expected to tokenize annually.`
+                    },
+                    {
+                        title: 'Secondary Market Liquidity',
+                        confidence: 'medium',
+                        confidenceText: '65% Confidence',
+                        details: `Emergence of robust secondary markets for tokenized real estate. Trading volumes expected to reach $200-400M monthly.`
+                    },
+                    {
+                        title: 'REITs Digital Transformation',
+                        confidence: 'high',
+                        confidenceText: '82% Confidence',
+                        details: `Traditional REITs launching tokenized versions for 24/7 trading and instant settlement. 10-15% of REIT market to offer tokenized alternatives.`
+                    }
+                ],
+                commodities: [
+                    {
+                        title: 'Gold Tokenization Leadership',
+                        confidence: 'high',
+                        confidenceText: '89% Confidence',
+                        details: `Gold tokenization to reach ${(0.9 * getTimeframeMultiplier()).toFixed(1)}B, offering fractional ownership and 24/7 trading. Physical backing verified via oracles.`
+                    },
+                    {
+                        title: 'Carbon Credit Tokenization',
+                        confidence: 'high',
+                        confidenceText: '91% Confidence',
+                        details: `Carbon credit tokenization accelerating with ESG focus. Market expected to reach $300-500M as corporates seek transparent offset tracking.`
+                    },
+                    {
+                        title: 'Agricultural Commodities Growth',
+                        confidence: 'medium',
+                        confidenceText: '71% Confidence',
+                        details: `Tokenized agricultural commodities enabling direct farmer-investor connections. Emerging markets driving adoption with $100-200M in annual volumes.`
+                    },
+                    {
+                        title: 'Energy Asset Tokenization',
+                        confidence: 'medium',
+                        confidenceText: '73% Confidence',
+                        details: `Renewable energy projects and oil/gas reserves tokenizing for fractional investment. Expected to unlock $400-600M in project financing.`
+                    },
+                    {
+                        title: 'Supply Chain Integration',
+                        confidence: 'high',
+                        confidenceText: '85% Confidence',
+                        details: `Tokenized commodities integrating with supply chain finance. Real-time tracking and automated settlements reducing friction by 40%.`
+                    }
+                ],
+                carbonCredits: [
+                    {
+                        title: 'Voluntary Carbon Market Digitization',
+                        confidence: 'high',
+                        confidenceText: '94% Confidence',
+                        details: `Voluntary carbon market reaching ${(0.5 * getTimeframeMultiplier()).toFixed(1)}B through tokenization by ${getTimeframeLabel()}. Blockchain eliminating double-counting fraud affecting $2B+ in traditional markets.`
+                    },
+                    {
+                        title: 'Corporate Net-Zero Commitments',
+                        confidence: 'high',
+                        confidenceText: '91% Confidence',
+                        details: `Over 8,000 companies with net-zero pledges driving demand for verified tokenized carbon credits. Smart contracts automating corporate ESG compliance and reporting.`
+                    },
+                    {
+                        title: 'Nature-Based Solutions Premium',
+                        confidence: 'high',
+                        confidenceText: '88% Confidence',
+                        details: `Reforestation and ocean conservation carbon tokens commanding 150-250% premiums over industrial reduction credits. Co-benefits (biodiversity, jobs) verified on-chain.`
+                    },
+                    {
+                        title: 'Direct Air Capture Tokenization',
+                        confidence: 'medium',
+                        confidenceText: '77% Confidence',
+                        details: `Technology-based carbon removal credits (DAC, biochar) reaching $100-200M in tokenized volume. Permanence guarantees backed by smart contract insurance pools.`
+                    },
+                    {
+                        title: 'Regulatory Carbon Market Integration',
+                        confidence: 'medium',
+                        confidenceText: '73% Confidence',
+                        details: `EU ETS and compliance markets beginning to accept blockchain-verified credits. Interoperability between voluntary and regulatory markets unlocking $500M+ in liquidity.`
+                    },
+                    {
+                        title: 'DeFi Carbon Finance',
+                        confidence: 'high',
+                        confidenceText: '86% Confidence',
+                        details: `Carbon-backed stablecoins and yield protocols emerging. Liquidity mining incentivizing carbon sequestration with 10-15% APY, democratizing climate finance.`
+                    }
+                ],
+                esgAssets: [
+                    {
+                        title: 'Green Infrastructure Tokenization',
+                        confidence: 'high',
+                        confidenceText: '89% Confidence',
+                        details: `Solar farms, wind projects, and sustainable infrastructure reaching ${(0.7 * getTimeframeMultiplier()).toFixed(1)}B in tokenized assets by ${getTimeframeLabel()}. Fractional ownership democratizing renewable energy investment.`
+                    },
+                    {
+                        title: 'ESG Data On-Chain',
+                        confidence: 'high',
+                        confidenceText: '92% Confidence',
+                        details: `Real-time ESG metrics (carbon footprint, water usage, labor practices) verified through IoT oracles and stored on-chain. Eliminating greenwashing and improving ESG scores by 30-40%.`
+                    },
+                    {
+                        title: 'Impact Investment Transparency',
+                        confidence: 'high',
+                        confidenceText: '87% Confidence',
+                        details: `Smart contracts ensuring capital deployment aligned with impact goals. Automated IRIS+ and SDG reporting reducing compliance costs by 60% while improving investor confidence.`
+                    },
+                    {
+                        title: 'Social Impact Bonds Evolution',
+                        confidence: 'medium',
+                        confidenceText: '75% Confidence',
+                        details: `Tokenized social impact bonds (education, healthcare, affordable housing) scaling globally. Outcome-based payments automated via smart contracts, unlocking $200-400M in impact capital.`
+                    },
+                    {
+                        title: 'Sustainable Supply Chain Finance',
+                        confidence: 'high',
+                        confidenceText: '84% Confidence',
+                        details: `ESG-compliant supply chain tokenization providing working capital to sustainable suppliers. Blockchain-verified certifications (Fair Trade, B Corp) enabling preferential financing rates.`
+                    },
+                    {
+                        title: 'Institutional ESG Mandates',
+                        confidence: 'high',
+                        confidenceText: '90% Confidence',
+                        details: `Pension funds and sovereign wealth funds requiring blockchain-verified ESG assets. Regulatory frameworks in EU and Asia mandating on-chain ESG disclosure for institutional allocations.`
+                    }
+                ]
+            };
+
+            return predictions[sector] || predictions.privateCredit;
+        }
+
+        function getTimeframeLabel() {
+            const labels = {
+                '6m': 'mid-2025',
+                '1y': 'end of 2025',
+                '3y': '2028',
+                '5y': '2030'
+            };
+            return labels[currentTimeframe] || 'end of 2025';
+        }
+
+        function updateChart() {
+            const ctx = document.getElementById('forecastChart').getContext('2d');
+            const sector = SECTORS[currentSector];
+            const dataPoints = generateForecastData(sector.current);
+
+            if (forecastChart) {
+                forecastChart.destroy();
+            }
+
+            forecastChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: dataPoints.labels,
+                    datasets: [{
+                        label: 'Market Size ($B)',
+                        data: dataPoints.values,
+                        borderColor: 'rgb(240, 147, 251)',
+                        backgroundColor: 'rgba(240, 147, 251, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }, {
+                        label: 'Conservative Estimate',
+                        data: dataPoints.conservative,
+                        borderColor: 'rgba(255, 255, 255, 0.3)',
+                        borderDash: [5, 5],
+                        tension: 0.4,
+                        fill: false
+                    }, {
+                        label: 'Optimistic Estimate',
+                        data: dataPoints.optimistic,
+                        borderColor: 'rgba(74, 222, 128, 0.5)',
+                        borderDash: [5, 5],
+                        tension: 0.4,
+                        fill: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: 'white' }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { color: 'white' },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                        },
+                        x: {
+                            ticks: { color: 'white' },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function generateForecastData(current) {
+            const periods = {
+                '6m': 6,
+                '1y': 12,
+                '3y': 36,
+                '5y': 60
+            };
+
+            const numPeriods = periods[currentTimeframe] || 12;
+            const multiplier = getTimeframeMultiplier();
+            
+            const labels = [];
+            const values = [];
+            const conservative = [];
+            const optimistic = [];
+
+            for (let i = 0; i <= numPeriods; i++) {
+                const progress = i / numPeriods;
+                labels.push(i === 0 ? 'Now' : `+${i}${currentTimeframe === '6m' || currentTimeframe === '1y' ? 'mo' : 'mo'}`);
+                
+                const baseGrowth = current + (current * (multiplier - 1) * progress);
+                values.push(parseFloat(baseGrowth.toFixed(2)));
+                conservative.push(parseFloat((baseGrowth * 0.7).toFixed(2)));
+                optimistic.push(parseFloat((baseGrowth * 1.3).toFixed(2)));
+            }
+
+            return { labels, values, conservative, optimistic };
+        }
+
+        function updateAIAnalysis() {
+            const sector = SECTORS[currentSector];
+            const riskScore = calculateRiskScore(currentSector);
+            
+            document.getElementById('riskIndicator').style.left = `${riskScore}%`;
+
+            const analyses = {
+                privateCredit: `
+                    <h3>🧠 AI Market Intelligence</h3>
+                    <div class="analysis-point"><strong>Growth Drivers:</strong> Institutional demand for yield in low-rate environments driving private credit tokenization. DeFi integration creating new liquidity mechanisms.</div>
+                    <div class="analysis-point"><strong>Risk Factors:</strong> Credit risk assessment models still maturing. Default rates in tokenized lending need longer track records for accurate pricing.</div>
+                    <div class="analysis-point"><strong>Opportunity:</strong> Emerging markets represent untapped $5-8B opportunity. Micro-lending tokenization could democratize access to credit globally.</div>
+                    <div class="analysis-point"><strong>Market Dynamics:</strong> Competition increasing among platforms. Expect consolidation with 3-5 dominant players emerging by 2026.</div>
+                    <div class="analysis-point"><strong>Recommendation:</strong> Strong buy signal. Diversification across multiple lending platforms reduces concentration risk while capturing high yields.</div>
+                `,
+                treasuries: `
+                    <h3>🧠 AI Market Intelligence</h3>
+                    <div class="analysis-point"><strong>Institutional Momentum:</strong> BlackRock BUIDL legitimizing tokenized treasuries for traditional finance. Expect similar products from Vanguard, State Street within 12-18 months.</div>
+                    <div class="analysis-point"><strong>Regulatory Clarity:</strong> Clear securities classification reduces uncertainty. T+0 settlement advantage compelling for institutional treasury operations.</div>
+                    <div class="analysis-point"><strong>Yield Competition:</strong> Treasury tokenization competing with stablecoins for safe-haven crypto capital. Yield-bearing advantage attracting institutional allocations.</div>
+                    <div class="analysis-point"><strong>Integration Trend:</strong> DeFi protocols increasingly accepting tokenized treasuries as collateral. Creates bridge between traditional and decentralized finance.</div>
+                    <div class="analysis-point"><strong>Recommendation:</strong> Moderate buy. Lower risk profile suitable for conservative portfolios seeking stable on-chain yield.</div>
+                `,
+                realEstate: `
+                    <h3>🧠 AI Market Intelligence</h3>
+                    <div class="analysis-point"><strong>Democratization Effect:</strong> Fractional ownership lowering barriers from $100K+ to $500-1000. Opens real estate investment to 100M+ potential investors globally.</div>
+                    <div class="analysis-point"><strong>Liquidity Transformation:</strong> Converting illiquid assets into 24/7 tradeable tokens. Secondary markets still developing but showing strong early traction.</div>
+                    <div class="analysis-point"><strong>Geographic Expansion:</strong> Cross-border property investment via tokens eliminates traditional friction. Premium markets in US, EU, Asia becoming accessible globally.</div>
+                    <div class="analysis-point"><strong>Risk Considerations:</strong> Property valuation disputes and custody complexity remain challenges. Legal frameworks still evolving across jurisdictions.</div>
+                    <div class="analysis-point"><strong>Recommendation:</strong> Cautious buy. Strong long-term potential but regulatory uncertainty suggests waiting for framework maturation in key markets.</div>
+                `,
+                commodities: `
+                    <h3>🧠 AI Market Intelligence</h3>
+                    <div class="analysis-point"><strong>Gold Standard:</strong> Gold tokenization leading commodity sector with proven custody solutions and oracle verification. Physical backing creates trust.</div>
+                    <div class="analysis-point"><strong>ESG Momentum:</strong> Carbon credit tokenization accelerating with corporate ESG commitments. Transparency and traceability major advantages over traditional markets.</div>
+                    <div class="analysis-point"><strong>Supply Chain Revolution:</strong> Tokenized commodities integrating with trade finance. Real-time tracking reducing fraud and improving capital efficiency.</div>
+                    <div class="analysis-point"><strong>Emerging Opportunities:</strong> Agricultural commodities and renewable energy assets represent frontier markets with significant growth potential.</div>
+                    <div class="analysis-point"><strong>Recommendation:</strong> Selective buy. Focus on established categories (gold, carbon) while monitoring emerging commodity tokenization for entry points.</div>
+                `,
+                carbonCredits: `
+                    <h3>🧠 AI Market Intelligence</h3>
+                    <div class="analysis-point"><strong>Market Explosion:</strong> Carbon credit tokenization projected to reach ${(0.5 * getTimeframeMultiplier()).toFixed(1)}B driven by net-zero commitments from 5000+ global corporations. Blockchain solving double-counting and fraud issues.</div>
+                    <div class="analysis-point"><strong>Transparency Revolution:</strong> Tokenization providing unprecedented traceability for carbon offsets. Smart contracts automating verification, retirement, and reporting - reducing fraud by 70%+.</div>
+                    <div class="analysis-point"><strong>Regulatory Tailwinds:</strong> Article 6 of Paris Agreement creating standardized international carbon markets. Tokenized credits positioned as compliance-ready digital native instruments.</div>
+                    <div class="analysis-point"><strong>DeFi Integration:</strong> Carbon tokens becoming collateral in DeFi protocols. Yield farming mechanisms incentivizing long-term carbon sequestration projects with 12-18% APY.</div>
+                    <div class="analysis-point"><strong>Quality Differentiation:</strong> Blockchain enabling granular quality metrics (additionality, permanence, co-benefits). Premium credits from reforestation, direct air capture commanding 2-3x price multiples.</div>
+                    <div class="analysis-point"><strong>Recommendation:</strong> Strong buy. First-mover advantage in high-growth market. Focus on verified, high-quality nature-based solutions and technology-driven removal credits.</div>
+                `,
+                esgAssets: `
+                    <h3>🧠 AI Market Intelligence</h3>
+                    <div class="analysis-point"><strong>ESG Investment Wave:</strong> ESG-compliant asset tokenization reaching ${(0.7 * getTimeframeMultiplier()).toFixed(1)}B as institutional mandates drive demand. $30T+ global ESG AUM seeking blockchain transparency.</div>
+                    <div class="analysis-point"><strong>Impact Verification:</strong> Tokenization enabling real-time impact tracking for renewable energy, sustainable infrastructure, and social impact projects. Blockchain-verified ESG metrics commanding valuation premiums of 15-25%.</div>
+                    <div class="analysis-point"><strong>Green Bond Evolution:</strong> Traditional green bonds migrating on-chain for automated compliance reporting and fractional access. $500B green bond market ripe for tokenization.</div>
+                    <div class="analysis-point"><strong>SDG Alignment:</strong> Tokenized ESG assets mapping directly to UN Sustainable Development Goals. Smart contracts ensuring capital deployment aligned with ESG criteria through programmable restrictions.</div>
+                    <div class="analysis-point"><strong>Institutional Demand:</strong> Pension funds, endowments, and family offices requiring ESG exposure with on-chain proof. Regulatory reporting simplified through automated blockchain-based ESG disclosures.</div>
+                    <div class="analysis-point"><strong>Recommendation:</strong> Strategic buy. ESG tokenization offering dual value proposition: competitive returns + measurable impact. Expect regulatory frameworks to favor transparent, blockchain-verified ESG assets.</div>
+                `
+            };
+
+            document.getElementById('aiAnalysis').innerHTML = analyses[currentSector] || analyses.privateCredit;
+        }
+
+        function calculateRiskScore(sector) {
+            const scores = {
+                privateCredit: 55,
+                treasuries: 25,
+                realEstate: 45,
+                commodities: 40,
+                carbonCredits: 48,
+                esgAssets: 38
+            };
+            return scores[sector] || 50;
+        }
+
+        // Initialize on load
+        window.addEventListener('load', () => {
+            initializeSectors();
+            generatePredictions();
+            calculateFractionalization();
+        });
+
+        // Fractionalization Calculator
+        function calculateFractionalization() {
+            const assetValue = parseFloat(document.getElementById('assetValue').value) || 0;
+            const minInvestment = parseFloat(document.getElementById('minInvestment').value) || 0;
+
+            if (assetValue <= 0 || minInvestment <= 0) {
+                document.getElementById('fractionResults').innerHTML = '<div style="color: rgba(255,255,255,0.6); text-align: center; padding: 20px;">Enter valid values to calculate</div>';
+                return;
+            }
+
+            const totalTokens = Math.floor(assetValue / minInvestment);
+            const tokenPrice = assetValue / totalTokens;
+            const potentialInvestors = totalTokens;
+            const liquidityScore = calculateLiquidityScore(totalTokens);
+
+            const results = `
+                <div class="fraction-result-card">
+                    <div class="fraction-label">Total Tokens to Issue</div>
+                    <div class="fraction-value">${totalTokens.toLocaleString()}</div>
+                </div>
+                <div class="fraction-result-card">
+                    <div class="fraction-label">Price per Token</div>
+                    <div class="fraction-value">${tokenPrice.toFixed(2)}</div>
+                </div>
+                <div class="fraction-result-card">
+                    <div class="fraction-label">Potential Investor Base</div>
+                    <div class="fraction-value">${potentialInvestors.toLocaleString()} investors</div>
+                </div>
+                <div class="fraction-result-card">
+                    <div class="fraction-label">Liquidity Score</div>
+                    <div class="fraction-value" style="color: ${getLiquidityColor(liquidityScore)}">${liquidityScore}/100</div>
+                </div>
+                <div style="margin-top: 15px; padding: 15px; background: rgba(255,255,255,0.05); border-radius: 8px; font-size: 0.9em; color: rgba(255,255,255,0.8);">
+                    <strong>💡 Insight:</strong> ${getFractionalizationInsight(totalTokens, liquidityScore)}
+                </div>
+            `;
+
+            document.getElementById('fractionResults').innerHTML = results;
+        }
+
+        function calculateLiquidityScore(tokens) {
+            if (tokens < 10) return 20;
+            if (tokens < 100) return 40;
+            if (tokens < 1000) return 65;
+            if (tokens < 10000) return 85;
+            return 95;
+        }
+
+        function getLiquidityColor(score) {
+            if (score >= 80) return '#4ade80';
+            if (score >= 60) return '#22d3ee';
+            if (score >= 40) return '#fbbf24';
+            return '#f87171';
+        }
+
+        function getFractionalizationInsight(tokens, liquidity) {
+            if (tokens < 10) {
+                return 'Very low fractionalization. Consider lowering minimum investment to increase accessibility and liquidity.';
+            } else if (tokens < 100) {
+                return 'Limited fractionalization. Moderate liquidity expected. Good for institutional-focused offerings.';
+            } else if (tokens < 1000) {
+                return 'Good fractionalization level. Strong potential for retail participation and secondary market liquidity.';
+            } else if (tokens < 10000) {
+                return 'Excellent fractionalization. High liquidity potential with diverse investor base. Ideal for broad market appeal.';
+            } else {
+                return 'Maximum fractionalization. Exceptional liquidity and accessibility. Consider regulatory implications of large token supply.';
+            }
+        }
+
+        // Tokenization Viability Scorecard
+        const SCORING_CRITERIA = {
+            assetClarity: {
+                name: 'Asset Clarity & Legal Structure',
+                weight: 20,
+                description: 'Clear ownership, title, and legal framework for the underlying asset',
+                factors: {
+                    pass: ['Clear title/ownership', 'Established legal entity', 'Defined property rights'],
+                    fail: ['Disputed ownership', 'Complex legal structure', 'Regulatory ambiguity']
+                }
+            },
+            liquidity: {
+                name: 'Market Liquidity & Demand',
+                weight: 18,
+                description: 'Existing market demand and potential for secondary market trading',
+                factors: {
+                    pass: ['Strong market demand', 'Active buyer base', 'Price discovery mechanisms'],
+                    fail: ['Niche market', 'Limited buyers', 'Illiquid asset class']
+                }
+            },
+            valuation: {
+                name: 'Valuation & Price Stability',
+                weight: 16,
+                description: 'Reliable valuation methods and stable pricing dynamics',
+                factors: {
+                    pass: ['Standard valuation methods', 'Price transparency', 'Historical data'],
+                    fail: ['Subjective valuation', 'High volatility', 'No pricing history']
+                }
+            },
+            custody: {
+                name: 'Custody & Asset Security',
+                weight: 15,
+                description: 'Secure storage and management of underlying assets',
+                factors: {
+                    pass: ['Regulated custodian', 'Insurance coverage', 'Audit trail'],
+                    fail: ['Unclear custody', 'Security risks', 'No insurance']
+                }
+            },
+            regulatory: {
+                name: 'Regulatory Compliance',
+                weight: 14,
+                description: 'Clear regulatory pathway and compliance framework',
+                factors: {
+                    pass: ['Established framework', 'Securities exemption', 'AML/KYC processes'],
+                    fail: ['Regulatory uncertainty', 'Compliance gaps', 'Jurisdictional issues']
+                }
+            },
+            technology: {
+                name: 'Technical Feasibility',
+                weight: 10,
+                description: 'Blockchain infrastructure and smart contract requirements',
+                factors: {
+                    pass: ['Proven platform', 'Oracle integration', 'Scalable solution'],
+                    fail: ['Technical complexity', 'No oracle solution', 'Scalability issues']
+                }
+            },
+            yield: {
+                name: 'Yield Generation & Cash Flow',
+                weight: 7,
+                description: 'Predictable income streams and yield potential',
+                factors: {
+                    pass: ['Regular income', 'Stable cash flow', 'Distribution mechanism'],
+                    fail: ['No income', 'Irregular payments', 'Complex distributions']
+                }
+            }
+        };
+
+        function analyzeAsset() {
+            const sector = currentSector;
+            const scores = calculateViabilityScores(sector);
+            displayScorecardResults(scores);
+        }
+
+        function calculateViabilityScores(sector) {
+            const sectorScores = {
+                privateCredit: {
+                    assetClarity: 85,
+                    liquidity: 75,
+                    valuation: 90,
+                    custody: 80,
+                    regulatory: 70,
+                    technology: 95,
+                    yield: 95
+                },
+                treasuries: {
+                    assetClarity: 100,
+                    liquidity: 95,
+                    valuation: 100,
+                    custody: 95,
+                    regulatory: 85,
+                    technology: 90,
+                    yield: 85
+                },
+                realEstate: {
+                    assetClarity: 70,
+                    liquidity: 60,
+                    valuation: 75,
+                    custody: 65,
+                    regulatory: 55,
+                    technology: 80,
+                    yield: 80
+                },
+                commodities: {
+                    assetClarity: 80,
+                    liquidity: 85,
+                    valuation: 85,
+                    custody: 90,
+                    regulatory: 75,
+                    technology: 85,
+                    yield: 60
+                },
+                carbonCredits: {
+                    assetClarity: 75,
+                    liquidity: 70,
+                    valuation: 65,
+                    custody: 85,
+                    regulatory: 60,
+                    technology: 90,
+                    yield: 88
+                },
+                esgAssets: {
+                    assetClarity: 78,
+                    liquidity: 68,
+                    valuation: 72,
+                    custody: 82,
+                    regulatory: 65,
+                    technology: 88,
+                    yield: 85
+                }
+            };
+
+            const rawScores = sectorScores[sector];
+            let totalWeightedScore = 0;
+
+            const detailedScores = Object.keys(SCORING_CRITERIA).map(key => {
+                const criteria = SCORING_CRITERIA[key];
+                const score = rawScores[key];
+                const weightedScore = (score * criteria.weight) / 100;
+                totalWeightedScore += weightedScore;
+
+                return {
+                    key,
+                    name: criteria.name,
+                    score,
+                    weight: criteria.weight,
+                    weightedScore,
+                    description: criteria.description,
+                    factors: criteria.factors,
+                    status: score >= 80 ? 'pass' : score >= 60 ? 'partial' : 'fail'
+                };
+            });
+
+            return {
+                totalScore: Math.round(totalWeightedScore),
+                detailedScores,
+                sector
+            };
+        }
+
+        function displayScorecardResults(scores) {
+            const rating = getViabilityRating(scores.totalScore);
+            const sectorName = SECTORS[scores.sector].name;
+
+            const summary = `
+                <div class="scorecard-summary ${rating.class}">
+                    <div class="score-circle ${rating.class}">
+                        ${scores.totalScore}
+                    </div>
+                    <h3 style="margin-bottom: 10px;">${rating.label} Tokenization Viability</h3>
+                    <div style="font-size: 1.1em; color: rgba(255,255,255,0.9);">
+                        ${sectorName} - ${rating.description}
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 20px;">
+                    ${scores.detailedScores.map(s => `
+                        <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 8px; text-align: center;">
+                            <div style="font-size: 0.85em; color: rgba(255,255,255,0.7); margin-bottom: 5px;">${s.name}</div>
+                            <div style="font-size: 1.8em; font-weight: bold; color: ${getScoreColor(s.score)}">${s.score}</div>
+                            <div style="font-size: 0.8em; color: rgba(255,255,255,0.6);">Weight: ${s.weight}%</div>
+                        </div>
+                    `).join('')}
+                </div>
+
+                ${rating.recommendation}
+            `;
+
+            document.getElementById('scorecardResults').innerHTML = summary;
+
+            // Show detailed breakdown
+            displayDetailedBreakdown(scores);
+        }
+
+        function displayDetailedBreakdown(scores) {
+            const breakdown = `
+                <div style="margin-top: 20px;">
+                    <h3 style="margin-bottom: 20px;">Detailed Criteria Analysis</h3>
+                    ${scores.detailedScores.map(s => `
+                        <div class="criteria-item ${s.status}">
+                            <div class="criteria-header">
+                                <div class="criteria-title">
+                                    <span>${getStatusIcon(s.status)}</span>
+                                    ${s.name}
+                                </div>
+                                <div class="criteria-score" style="color: ${getScoreColor(s.score)}">
+                                    ${s.score}/100
+                                </div>
+                            </div>
+                            <div class="criteria-description">${s.description}</div>
+                            <div style="font-size: 0.85em; color: rgba(255,255,255,0.6); margin-bottom: 8px;">
+                                Weighted Contribution: ${s.weightedScore.toFixed(1)} points (${s.weight}% weight)
+                            </div>
+                            <div class="criteria-factors">
+                                <div style="font-size: 0.85em; color: rgba(255,255,255,0.7); margin-bottom: 5px; width: 100%;">
+                                    <strong>Strengths:</strong>
+                                </div>
+                                ${s.factors.pass.map(f => `<span class="factor-tag positive">✓ ${f}</span>`).join('')}
+                            </div>
+                            ${s.score < 80 ? `
+                                <div class="criteria-factors" style="margin-top: 10px;">
+                                    <div style="font-size: 0.85em; color: rgba(255,255,255,0.7); margin-bottom: 5px; width: 100%;">
+                                        <strong>Challenges:</strong>
+                                    </div>
+                                    ${s.factors.fail.map(f => `<span class="factor-tag negative">✗ ${f}</span>`).join('')}
+                                </div>
+                            ` : ''}
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            document.getElementById('criteriaBreakdown').innerHTML = breakdown;
+            document.getElementById('detailedScorecard').style.display = 'block';
+        }
+
+        function getViabilityRating(score) {
+            if (score >= 85) {
+                return {
+                    label: 'Excellent',
+                    class: 'excellent',
+                    description: 'Highly suitable for tokenization with strong fundamentals across all criteria',
+                    recommendation: `
+                        <div class="recommendation-box">
+                            <h4>🎯 Recommendation: <span style="color: #4ade80;">Strong Proceed</span></h4>
+                            <p>This asset class demonstrates excellent tokenization viability. All key criteria meet or exceed industry standards. Recommended next steps:</p>
+                            <ul style="margin-top: 10px; padding-left: 20px;">
+                                <li>Engage legal counsel for securities structuring</li>
+                                <li>Select blockchain platform and custody provider</li>
+                                <li>Develop investor marketing materials</li>
+                                <li>Begin regulatory filing process</li>
+                            </ul>
+                        </div>
+                    `
+                };
+            } else if (score >= 70) {
+                return {
+                    label: 'Good',
+                    class: 'good',
+                    description: 'Strong candidate for tokenization with some areas requiring attention',
+                    recommendation: `
+                        <div class="recommendation-box">
+                            <h4>🎯 Recommendation: <span style="color: #22d3ee;">Proceed with Preparation</span></h4>
+                            <p>This asset class shows strong tokenization potential. Address highlighted challenges before launch:</p>
+                            <ul style="margin-top: 10px; padding-left: 20px;">
+                                <li>Strengthen areas scoring below 70</li>
+                                <li>Conduct detailed regulatory review</li>
+                                <li>Develop comprehensive risk mitigation plan</li>
+                                <li>Pilot with limited investor group</li>
+                            </ul>
+                        </div>
+                    `
+                };
+            } else if (score >= 55) {
+                return {
+                    label: 'Fair',
+                    class: 'fair',
+                    description: 'Moderate tokenization potential but significant preparation required',
+                    recommendation: `
+                        <div class="recommendation-box">
+                            <h4>🎯 Recommendation: <span style="color: #fbbf24;">Proceed with Caution</span></h4>
+                            <p>This asset class requires substantial preparation before tokenization. Focus on:</p>
+                            <ul style="margin-top: 10px; padding-left: 20px;">
+                                <li>Address all criteria scoring below 60</li>
+                                <li>Secure regulatory clarity and legal opinions</li>
+                                <li>Establish robust custody and valuation frameworks</li>
+                                <li>Consider waiting for market infrastructure maturation</li>
+                            </ul>
+                        </div>
+                    `
+                };
+            } else {
+                return {
+                    label: 'Poor',
+                    class: 'poor',
+                    description: 'Not recommended for tokenization at this time',
+                    recommendation: `
+                        <div class="recommendation-box">
+                            <h4>🎯 Recommendation: <span style="color: #f87171;">Do Not Proceed</span></h4>
+                            <p>This asset class faces significant barriers to tokenization. Consider:</p>
+                            <ul style="margin-top: 10px; padding-left: 20px;">
+                                <li>Fundamentally reassess tokenization feasibility</li>
+                                <li>Wait for regulatory frameworks to develop</li>
+                                <li>Focus on traditional financing methods</li>
+                                <li>Monitor market for infrastructure improvements</li>
+                            </ul>
+                        </div>
+                    `
+                };
+            }
+        }
+
+        function getScoreColor(score) {
+            if (score >= 80) return '#4ade80';
+            if (score >= 60) return '#22d3ee';
+            if (score >= 40) return '#fbbf24';
+            return '#f87171';
+        }
+
+        function getStatusIcon(status) {
+            const icons = {
+                pass: '✓',
+                partial: '◐',
+                fail: '✗'
+            };
+            return icons[status] || '○';
+        }
+    </script>
+</body>
+</html>
